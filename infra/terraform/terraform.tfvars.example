@@ -1,0 +1,9 @@
+project_name         = "realtime-chat"
+aws_region           = "us-east-1"
+db_username          = "chatapp"
+db_password          = "replace-with-strong-password"
+jwt_secret           = "replace-with-32-char-random-secret"
+queue_mode           = "sqs"
+server_desired_count = 2
+alert_email          = "you@example.com"
+monthly_budget_usd   = "15"
