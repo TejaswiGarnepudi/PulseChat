@@ -1,0 +1,23 @@
+{
+  "name": "realtime-chat-server",
+  "version": "1.0.0",
+  "description": "Real-time chat WebSocket and REST backend",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1185.0",
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "pg-mem": "^3.0.5",
+    "ws": "^8.18.0"
+  }
+}
