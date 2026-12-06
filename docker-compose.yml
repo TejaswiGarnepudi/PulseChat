@@ -1,0 +1,105 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: realtime-chat-postgres
+    environment:
+      POSTGRES_USER: chatapp
+      POSTGRES_PASSWORD: chatapp_dev_password
+      POSTGRES_DB: realtime_chat
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatapp -d realtime_chat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: realtime-chat-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server-1:
+    build: ./server
+    environment:
+      PORT: 3000
+      INSTANCE_ID: server-1
+      STORAGE_MODE: postgres
+      REDIS_MODE: redis
+      DATABASE_URL: postgresql://chatapp:chatapp_dev_password@postgres:5432/realtime_chat
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-secret}
+      QUEUE_MODE: streams
+      START_EMBEDDED_WORKER: "false"
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  server-2:
+    build: ./server
+    environment:
+      PORT: 3000
+      INSTANCE_ID: server-2
+      STORAGE_MODE: postgres
+      REDIS_MODE: redis
+      DATABASE_URL: postgresql://chatapp:chatapp_dev_password@postgres:5432/realtime_chat
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-in-production-secret}
+      QUEUE_MODE: streams
+      START_EMBEDDED_WORKER: "false"
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ./server
+    command: ["node", "src/worker.js"]
+    environment:
+      INSTANCE_ID: worker-1
+      STORAGE_MODE: postgres
+      REDIS_MODE: redis
+      DATABASE_URL: postgresql://chatapp:chatapp_dev_password@postgres:5432/realtime_chat
+      REDIS_URL: redis://redis:6379
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  client:
+    build: ./client
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: realtime-chat-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - server-1
+      - server-2
+      - client
+
+volumes:
+  postgres_data:
+  redis_data:
